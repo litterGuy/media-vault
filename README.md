@@ -2,13 +2,13 @@
 
 一个简洁的本地照片与视频查看、精确去重和年月归档桌面工具。界面采用暖白画布、深绿侧栏、时间线网格和可收起的详情面板，支持 Windows 与 macOS 的代码和打包配置。
 
-**当前版本 0.1.1，已完成一轮精确去重与归档专项修复。已在 Windows 上完成真实桌面归档验证；macOS 尚需实机验证与签名。**
+**当前版本 0.1.2，包含精确去重与归档修复，并升级图像处理依赖。已在 Windows 上完成真实桌面归档验证；macOS 尚需实机验证、Developer ID 签名与公证。**
 
 ## 下载客户端
 
-在 [GitHub Releases](https://github.com/litterGuy/media-vault/releases) 下载 Windows x64 安装程序或 macOS DMG（Apple Silicon / Intel），安装说明见 [0.1.1 发布说明](docs/releases/v0.1.1.md)。
+在 [GitHub Releases](https://github.com/litterGuy/media-vault/releases) 下载 Windows x64 安装程序或 macOS ZIP（Apple Silicon / Intel），安装说明见 [0.1.2 发布说明](docs/releases/v0.1.2.md)。macOS 解压后将“拾光媒体库.app”拖入“应用程序”。
 
-推送与 `package.json` 版本一致的 Git 标签（如 `v0.1.1`）会触发 GitHub Actions：在 Windows 和 macOS 运行测试、构建对应客户端，全部成功后发布包含三个安装包和 SHA-256 校验值的版本。也可在 Actions 中选择对应版本标签手动运行发布流程。当前安装包未签名，macOS 未公证。
+GitHub Actions 可用时，推送与 `package.json` 版本一致的 Git 标签（如 `v0.1.2`）会触发自动发布流程：在 Windows 和 macOS 运行测试、构建对应客户端，全部成功后发布安装包和 SHA-256 校验值。也可选择对应版本标签手动运行。当前账号的 Actions 被 GitHub 禁用，因此 0.1.2 使用本机 Windows 和 Linux 子系统构建；Windows 未签名，macOS 仅使用 ad-hoc 签名，未进行 Developer ID 签名或 Apple 公证。
 
 ## 启动
 
@@ -86,6 +86,8 @@ npm run pack
 `fixtures` 在 `.local/fixtures/` 生成带 EXIF、重复和伴随文件的测试相册；桌面测试使用独立的应用数据目录。UI 测试默认使用 Windows 的 Chrome 路径，其他机器设置 `CHROME_PATH`。截图在 `.local/screenshots/`。
 
 `npm run dist` 生成当前平台安装包。macOS 请在对应 Mac 上构建，并在发布前完成签名、公证和媒体回归。
+
+没有 Mac 构建机时，可在 Linux 中安装 Node.js 22+、Python 3 和 [rcodesign](https://github.com/indygreg/apple-platform-rs)，先运行 `npm ci && npm run build`，再运行 `bash scripts/build-macos-linux.sh`。该备用流程为两个 macOS 架构分别安装原生依赖、生成 `.app`、添加 ad-hoc 签名，并检查二进制架构、代码页和资源哈希、符号链接及可执行权限后输出 ZIP；这些静态检查不能替代 macOS 实机运行验证。
 
 浏览器预览：`npm run dev:web`，普通地址显示空库；显式加 `?demo=1` 显示带标识的示例相册。预览不访问磁盘，示例照片来源见 [素材说明](public/demo/SOURCES.md)。
 

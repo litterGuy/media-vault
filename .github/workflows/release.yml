@@ -71,6 +71,7 @@ jobs:
           path: |
             release/MediaVault-*.exe
             release/MediaVault-*.dmg
+            release/MediaVault-*-macOS-*.zip
           if-no-files-found: error
           retention-days: 7
 

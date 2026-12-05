@@ -1,4 +1,5 @@
 import { Check, FolderTree, HardDrive, Info, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { version as appVersion } from '../../package.json';
 import { isDesktop } from '../lib/api';
 
 export function SettingsView() {
@@ -64,7 +65,9 @@ export function SettingsView() {
       ))}
       <div className="version-note">
         <Info size={15} />
-        <span>拾光媒体库 0.1.1 · {isDesktop ? '桌面版本' : '浏览器界面预览'} · 精确去重与归档</span>
+        <span>
+          拾光媒体库 {appVersion} · {isDesktop ? '桌面版本' : '浏览器界面预览'} · 精确去重与归档
+        </span>
       </div>
     </div>
   );

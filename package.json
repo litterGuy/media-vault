@@ -1,6 +1,6 @@
 {
   "name": "media-vault",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "description": "拾光 · 本地照片与视频整理工具",
@@ -33,7 +33,7 @@
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "sharp": "^0.34.0"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@playwright/test": "^1.51.0",
@@ -76,7 +76,8 @@
     },
     "mac": {
       "target": [
-        "dmg"
+        "dmg",
+        "zip"
       ],
       "icon": "resources/icon.png",
       "category": "public.app-category.photography",

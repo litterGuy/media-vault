@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { version as appVersion } from '../package.json';
 import type { MediaFile } from '../shared/types';
 import { Sidebar, type View } from './components/Sidebar';
 import { Gallery } from './components/Gallery';
@@ -403,7 +404,7 @@ export function App() {
           <span>
             {library ? `${allMedia.length} 项素材 · ${bytes(totalBytes)}` : '等待打开文件夹'}
             <i />
-            拾光 0.1.1
+            拾光 {appVersion}
           </span>
         </footer>
       </div>
