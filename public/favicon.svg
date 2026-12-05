@@ -1,0 +1,9 @@
+<!-- Aperture geometry derived from Lucide (ISC). See THIRD_PARTY_NOTICES.md. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#20382e"/>
+  <rect x="60" y="60" width="392" height="392" rx="88" fill="#304c3b" stroke="#607858" stroke-width="3"/>
+  <g transform="translate(112 112) scale(12)" fill="none" stroke="#d1e2ba" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10"/>
+    <path d="m14.31 8 5.74 9.94M9.69 8h11.48m-13.79 4 5.74-9.94M9.69 16 3.95 6.06M14.31 16H2.83m13.79-4-5.74 9.94"/>
+  </g>
+</svg>
