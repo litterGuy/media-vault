@@ -72,13 +72,18 @@ export function App() {
         (!month || monthKey(file.date) === month) &&
         (!search || file.name.toLowerCase().includes(search.toLowerCase())),
     );
-    return result.sort((a, b) =>
-      sort === 'name'
-        ? a.name.localeCompare(b.name, 'zh-CN')
-        : sort === 'size'
-          ? b.size - a.size
-          : (sort === 'oldest' ? 1 : -1) * (a.date.value ?? '').localeCompare(b.date.value ?? ''),
-    );
+    return result.sort((a, b) => {
+      if (sort === 'name') return a.name.localeCompare(b.name, 'zh-CN');
+      if (sort === 'size') return b.size - a.size;
+      // Unknown dates stay at the end in either direction so they do not
+      // appear to be the newest or oldest captures by accident.
+      const aDate = a.date.value;
+      const bDate = b.date.value;
+      if (!aDate && !bDate) return a.name.localeCompare(b.name, 'zh-CN');
+      if (!aDate) return 1;
+      if (!bDate) return -1;
+      return (sort === 'oldest' ? 1 : -1) * aDate.localeCompare(bDate);
+    });
   }, [allMedia, view, month, search, sort]);
   const totalBytes = allMedia.reduce((sum, file) => sum + file.size, 0);
   const savedBytes =
@@ -90,6 +95,13 @@ export function App() {
     setSelected(new Set());
     setInspectedId('');
   }, [vault.activeId, view, month]);
+  useEffect(() => {
+    const visible = new Set(filtered.map((file) => file.id));
+    setSelected((previous) => {
+      const next = new Set([...previous].filter((id) => visible.has(id)));
+      return next.size === previous.size ? previous : next;
+    });
+  }, [filtered]);
   useEffect(() => {
     if (!busy) setCancelling(false);
   }, [busy]);
@@ -106,6 +118,11 @@ export function App() {
     await vault.run('保存日期', async () => {
       await api.setDate(library.id, fileIds, date);
       await vault.refresh();
+      setSelected((previous) => {
+        const next = new Set(previous);
+        fileIds.forEach((id) => next.delete(id));
+        return next;
+      });
       vault.notify('日期已更新，原文件保持不变');
     });
   }
@@ -447,7 +464,10 @@ export function App() {
         </div>
       )}
       {vault.notice && (
-        <div className={`toast ${vault.notice.error ? 'error' : ''}`} role="alert">
+        <div
+          className={`toast ${vault.notice.error ? 'error' : ''}`}
+          role={vault.notice.error ? 'alert' : 'status'}
+        >
           {vault.notice.error ? <Info size={18} /> : <Check size={18} />}
           <span>{vault.notice.message}</span>
           <button aria-label="关闭提示" onClick={() => vault.setNotice(null)}>
@@ -494,6 +514,7 @@ export function App() {
               if (batchDate) {
                 void changeDate([...selected], batchDate);
                 setDateDialog(false);
+                setBatchDate('');
               }
             }}
           >

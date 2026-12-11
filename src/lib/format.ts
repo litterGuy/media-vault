@@ -8,6 +8,11 @@ export function bytes(value: number) {
 export function dateLabel(date: MediaDate) {
   return date.value ? date.value.slice(0, 10).replaceAll('-', '.') : '日期待确认';
 }
+export function dateTimeLabel(date: MediaDate) {
+  if (!date.value) return '日期待确认';
+  const datePart = dateLabel(date);
+  return date.precision === 'day' ? datePart : `${datePart} ${date.value.slice(11)}`;
+}
 export function monthKey(date: MediaDate) {
   return date.value?.slice(0, 7) ?? 'unknown';
 }

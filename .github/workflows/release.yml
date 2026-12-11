@@ -56,14 +56,33 @@ jobs:
       - name: Verify desktop workflow
         run: npm run test:desktop
       - name: Package client
+        if: matrix.target == 'win'
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npx --no-install electron-builder --${{ matrix.target }} --${{ matrix.arch }} --publish never
-      - name: Verify packaged desktop workflow
+      - name: Package macOS client
+        if: matrix.target == 'mac'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx --no-install electron-builder --mac --${{ matrix.arch }} --publish never --config.mac.identity=- --config.mac.hardenedRuntime=false --config.mac.timestamp=none
+      - name: Verify packaged Windows desktop workflow
         if: matrix.target == 'win'
         env:
           VAULT_EXECUTABLE: release/win-unpacked/拾光媒体库.exe
         run: npm run test:desktop
+      - name: Verify packaged macOS desktop workflow
+        if: matrix.target == 'mac'
+        shell: bash
+        run: |
+          extracted="$PWD/.local/packaged-mac"
+          mkdir -p "$extracted"
+          version=$(node -p "require('./package.json').version")
+          ditto -x -k "release/MediaVault-$version-macOS-${{ matrix.arch }}.zip" "$extracted"
+          app=$(find "$extracted" -mindepth 1 -maxdepth 1 -type d -name '*.app' -print -quit)
+          test -n "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          VAULT_EXECUTABLE="$app/Contents/MacOS/$executable" npm run test:desktop
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:

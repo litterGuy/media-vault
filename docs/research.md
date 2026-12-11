@@ -1,6 +1,6 @@
 # 同类产品与官方资料调研
 
-核查日期：2026-12-05。下列结论来自可访问的官方文档，未安装这些产品做完整功能对比，也不将文档中的未来计划当成已实现能力。
+核查日期：2026-12-11。下列结论来自已读取的官方文档与 GitHub 社区议题，未安装这些产品做完整功能对比，也不将文档中的未来计划当成已实现能力。
 
 ## 1. digiKam：相似检查和日期目录
 
@@ -20,6 +20,8 @@
 
 对本项目的启发：必须分别建模“文件内容”“磁盘副本”“逻辑素材”。同一照片的 MOV 和编辑文件应被保护，相似版本与字节重复不能套一条删除规则。本项目建议 SHA-256 加最终逐字节比较，不直接复制其摘要方案。
 
+PhotoPrism 的 GitHub 议题还提出将图像像素哈希与完整文件哈希分开：旋转归一化像素摘要可发现仅方向或元数据不同的图像；另一议题提出以文件名、拍摄时间和极高画面相似度找出重压缩版本。它们是需求讨论，并不能证明相似算法在所有图库中安全。更稳妥的演进方向是增加独立的“相似候选”人工比较视图，不把这些候选自动送入归档省略清单；精确副本仍由 SHA-256 和逐字节比较确认。 [旋转归一化哈希议题](https://github.com/photoprism/photoprism/issues/2598) [压缩图像堆叠议题](https://github.com/photoprism/photoprism/issues/1182) [重复项审阅界面议题](https://github.com/photoprism/photoprism/issues/1308)
+
 ## 3. ExifTool：拍摄字段和视频时区
 
 - [EXIF Tags](https://www.exiftool.org/TagNames/EXIF.html)
@@ -32,7 +34,13 @@ QuickTime 文档明确指出：规范中的整数日期应为 UTC，但部分相
 
 对本项目的启发：不将所有视频时间强制按 UTC 转换；日期引擎保留原始值、字段、时区与信心，并在跨月冲突时提供解释。ExifTool 作为只读元数据适配器，先不增加原文件写回能力。
 
-## 4. Tauri 和 FFmpeg：实现与分发
+## 4. Google Photos Takeout JSON 日期
+
+Google Photos Takeout Helper 的公开日期提取器从匹配素材的 sidecar JSON 读取 `photoTakenTime.timestamp`，按 Unix 秒转换为日期。Takeout JSON 中 `photoTakenTime` 是素材拍摄时间，`creationTime` 描述素材条目的创建时间，可能反映上传或入库时间，不能替代拍摄时间。Helper 仅使用 `photoTakenTime.timestamp`。本项目也只采用该字段，将其解释为 UTC 时间并保留 `+00:00`，作为低置信度待确认来源；原始 EXIF 或明确视频拍摄字段优先。仅接受完整且精确对应文件名的 `.json` / 去扩展名 `.json` sidecar，不尝试 Helper 支持的模糊名称清理策略。扫描侧车限制为不超过 1 MiB，并忽略非法、不稳定或过大的 JSON，避免其导致原媒体扫描失败或读取任意大文件。
+
+Helper 目前的 README 描述 Takeout 包含按目录组织的 JSON 辅助文件，而日期提取代码直接读取 `photoTakenTime.timestamp`。公开代码可核验这种社区兼容方式，但不是 Google 发布的稳定 JSON 模式规范；用户实际导出字段仍需通过真实样本确认。 [Google Photos Takeout Helper README](https://github.com/TheLastGimbus/GooglePhotosTakeoutHelper/blob/master/README.md) [日期提取器](https://github.com/TheLastGimbus/GooglePhotosTakeoutHelper/blob/master/lib/date_extractors/json_extractor.dart)
+
+## 5. Tauri 和 FFmpeg：实现与分发
 
 - [Tauri Sidecar](https://v2.tauri.app/develop/sidecar/)
 - [FFmpeg License and Legal Considerations](https://ffmpeg.org/legal.html)
@@ -41,7 +49,7 @@ Tauri 文档支持通过 externalBin 分发辅助可执行文件，并对目标�
 
 对本项目的启发：可采用桌面容器加受控媒体工具的结构，但必须把分平台构建、签名、依赖体积和许可证纳入验证。选择 FFmpeg 不等于 HEVC/HDR 已在两平台 WebView 中可直接播放。
 
-## 5. 调研边界与下一步验证
+## 6. 调研边界与下一步验证
 
 尝试读取 Immich 的去重和 Live Photo 文档时，站点返回 HTTP 403，候选 GitHub 文档路径返回 404；本方案未把未经读取的 Immich 功能描述作为依据。Tauri 的旧候选路径 `/distribute/sidecar/` 返回 404，已改用可访问的 `/develop/sidecar/`。
 

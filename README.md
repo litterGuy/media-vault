@@ -2,13 +2,13 @@
 
 一个简洁的本地照片与视频查看、精确去重和年月归档桌面工具。界面采用暖白画布、深绿侧栏、时间线网格和可收起的详情面板，支持 Windows 与 macOS 的代码和打包配置。
 
-**当前版本 0.1.2，包含精确去重与归档修复，并升级图像处理依赖。已在 Windows 上完成真实桌面归档验证；macOS 尚需实机验证、Developer ID 签名与公证。**
+**当前版本 0.1.3，改进 Takeout 原始拍摄日期读取、素材浏览交互和窄屏布局，并加强状态文件失败清理。提供 Windows x64、macOS Apple Silicon 和 Intel 客户端。Windows 安装包未签名，macOS 使用 ad-hoc 签名，未进行 Developer ID 签名或公证。**
 
 ## 下载客户端
 
-在 [GitHub Releases](https://github.com/litterGuy/media-vault/releases) 下载 Windows x64 安装程序或 macOS ZIP（Apple Silicon / Intel），安装说明见 [0.1.2 发布说明](docs/releases/v0.1.2.md)。macOS 解压后将“拾光媒体库.app”拖入“应用程序”。
+在 [GitHub Releases](https://github.com/litterGuy/media-vault/releases) 下载 Windows x64 安装程序或 macOS DMG / ZIP（Apple Silicon / Intel），安装说明见 [0.1.3 发布说明](docs/releases/v0.1.3.md)。macOS 打开 DMG 或解压 ZIP 后，将“拾光媒体库.app”拖入“应用程序”。
 
-GitHub Actions 可用时，推送与 `package.json` 版本一致的 Git 标签（如 `v0.1.2`）会触发自动发布流程：在 Windows 和 macOS 运行测试、构建对应客户端，全部成功后发布安装包和 SHA-256 校验值。也可选择对应版本标签手动运行。当前账号的 Actions 被 GitHub 禁用，因此 0.1.2 使用本机 Windows 和 Linux 子系统构建；Windows 未签名，macOS 仅使用 ad-hoc 签名，未进行 Developer ID 签名或 Apple 公证。
+推送与 `package.json` 版本一致的 Git 标签（如 `v0.1.3`）会触发 GitHub Actions 自动发布流程，在 Windows 和两种架构的 macOS runner 上运行核心测试、桌面归档和打包客户端验证，全部成功后发布安装包及 SHA-256 校验值。macOS ZIP 在解压后验证代码签名并运行桌面流程。0.1.2 发布时 Actions 处于禁用状态，使用本机 Windows 与 Linux 子系统构建。各版本验证情况见对应发布说明。
 
 ## 启动
 
@@ -34,9 +34,11 @@ npm start
 - 缩略图、年月时间线、文件名搜索、排序、两种网格密度、素材详情。
 - 大图查看、缩放、旋转显示、方向键切换和基础视频播放。
 - 照片 EXIF 拍摄时间、文件名推测时间、视频时间探测、日期来源解释。
+- Google Photos Takeout `photoTakenTime.timestamp` 待确认日期；不将 `creationTime` 当作拍摄时间。
 - 单项和批量日期确认，仅修改本地索引；重扫保留内容未变文件的确认结果。
 - SHA-256 加逐字节精确去重、最早可信日期推荐、手动选择保留副本。
 - 重复组筛选和路径搜索；同月目标中不同文件名的精确副本可复用。
+- 素材卡片支持键盘选择；未知日期稳定排在有日期素材之后，批量确认后清除已处理选择。
 - 同目录同名的伴随文件保守成组保护；含组件的重复组不自动省略任何文件。
 - 独立目标目录、年月归档预览、同名冲突处理、复制前后校验、禁止覆盖。
 - 来源变更检测、路径嵌套/符号链接防护、取消与继续、任务日志、失败重试、报告导出。
@@ -70,7 +72,7 @@ npm start
 - 可选安装 FFmpeg，并使 `ffmpeg`、`ffprobe` 位于 PATH。缺失时仍可扫描、去重和归档视频，但没有视频封面和增强信息。
 - 内置播放能力取决于 Electron/系统可用编码；失败时可在文件夹中调用其他播放器。
 - HEIC、RAW、HEVC/HDR 的预览尚不承诺完整支持；识别到的原件仍保留，无法读取可靠日期时归入待确认。
-- XMP/JSON/AAE 当前按同目录同名关系保守保护，不解析各家导出 JSON 的日期，也不重现 AAE 编辑效果。Live Photo 内容 ID 精确配对待后续实现。
+- XMP/JSON/AAE 当前按同目录同名关系保守保护；只解析 Google Photos Takeout 的精确同名 JSON 拍摄日期候选，其他 JSON 与 XMP 日期尚不支持，也不重现 AAE 编辑效果。Live Photo 内容 ID 精确配对待后续实现。
 
 ## 验证与打包
 
@@ -83,7 +85,7 @@ npm run test:ui
 npm run pack
 ```
 
-`fixtures` 在 `.local/fixtures/` 生成带 EXIF、重复和伴随文件的测试相册；桌面测试使用独立的应用数据目录。UI 测试默认使用 Windows 的 Chrome 路径，其他机器设置 `CHROME_PATH`。截图在 `.local/screenshots/`。
+`npm test` 会把测试临时文件放在 `.local/test-tmp/`，`fixtures` 在 `.local/fixtures/` 生成带 EXIF、重复和伴随文件的测试相册；桌面测试使用独立的应用数据目录。UI 测试默认使用 Windows 的 Chrome 路径，其他机器设置 `CHROME_PATH`。截图在 `.local/screenshots/`。
 
 `npm run dist` 生成当前平台安装包。macOS 请在对应 Mac 上构建，并在发布前完成签名、公证和媒体回归。
 

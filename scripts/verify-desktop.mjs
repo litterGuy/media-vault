@@ -1,7 +1,13 @@
-import { _electron as electron, expect } from '@playwright/test';
 import { copyFile, cp, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+
+const playwrightTemp = path.resolve('.local/playwright-tmp');
+await mkdir(playwrightTemp, { recursive: true });
+process.env.TEMP = playwrightTemp;
+process.env.TMP = playwrightTemp;
+process.env.TMPDIR = playwrightTemp;
+const { _electron: electron, expect } = await import('@playwright/test');
 
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
@@ -10,7 +16,7 @@ await mkdir(userData, { recursive: true });
 const executablePath = process.env.VAULT_EXECUTABLE;
 const app = await electron.launch({
   executablePath,
-  args: [...(executablePath ? [] : ['.']), `--user-data-dir=${userData}`],
+  args: [...(executablePath ? [] : ['.']), `--user-data-dir=${userData}`, '--disable-gpu'],
   env,
   timeout: 30000,
 });

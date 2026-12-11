@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { AppState, ArchivePlan } from '../../shared/types';
@@ -6,8 +6,13 @@ import type { AppState, ArchivePlan } from '../../shared/types';
 export async function atomicJSON(file: string, value: unknown) {
   await mkdir(path.dirname(file), { recursive: true });
   const temporary = `${file}.${randomUUID()}.tmp`;
-  await writeFile(temporary, JSON.stringify(value), { encoding: 'utf8', flag: 'wx' });
-  await rename(temporary, file);
+  try {
+    await writeFile(temporary, JSON.stringify(value), { encoding: 'utf8', flag: 'wx' });
+    await rename(temporary, file);
+  } catch (error) {
+    await unlink(temporary).catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function readState(dataDir: string): Promise<AppState> {

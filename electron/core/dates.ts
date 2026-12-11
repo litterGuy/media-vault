@@ -2,12 +2,18 @@ import type { MediaDate, MediaFile } from '../../shared/types';
 
 export function parseWallDate(input: unknown): string | null {
   if (typeof input !== 'string') return null;
+  const normalized = input.trim();
   const match =
     /^(\d{4})[:-](\d{2})[:-](\d{2})(?:[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(
-      input.trim(),
+      normalized,
     );
   if (!match) return null;
   const [, ys, ms, ds, hs = '00', mins = '00', ss = '00'] = match;
+  const zone = /(?:Z|([+-]\d{2}:\d{2}))$/.exec(normalized);
+  if (zone?.[1]) {
+    const [hours, minutes] = zone[1].slice(1).split(':').map(Number);
+    if (hours > 14 || minutes > 59 || (hours === 14 && minutes !== 0)) return null;
+  }
   const [y, m, d, h, min, s] = [ys, ms, ds, hs, mins, ss].map(Number);
   const date = new Date(Date.UTC(y, m - 1, d, h, min, s));
   if (
@@ -22,6 +28,21 @@ export function parseWallDate(input: unknown): string | null {
   )
     return null;
   return `${ys}-${ms}-${ds}T${hs}:${mins}:${ss}`;
+}
+
+function parseOffset(input: unknown): string | undefined {
+  if (typeof input !== 'string') return undefined;
+  const match = /^(Z|[+-]\d{2}:\d{2})$/.exec(input.trim());
+  if (!match) return undefined;
+  if (match[1] === 'Z') return '+00:00';
+  const [hours, minutes] = match[1].slice(1).split(':').map(Number);
+  return hours <= 14 && minutes <= 59 && !(hours === 14 && minutes !== 0) ? match[1] : undefined;
+}
+
+function dateOffset(input: unknown): string | undefined {
+  if (typeof input !== 'string') return undefined;
+  const match = /(?:^|T|\s)(?:\d{2}:){2}\d{2}(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$/.exec(input.trim());
+  return parseOffset(match?.[1]);
 }
 
 export function inferFilenameDate(name: string): MediaDate {
@@ -44,16 +65,64 @@ export function inferFilenameDate(name: string): MediaDate {
 }
 
 export function captureDate(metadata: Record<string, unknown>, name: string): MediaDate {
-  const value = parseWallDate(metadata.DateTimeOriginal);
+  const raw = metadata.DateTimeOriginal;
+  const value = parseWallDate(raw);
   if (value) {
-    const rawOffset = metadata.OffsetTimeOriginal;
-    const offset =
-      typeof rawOffset === 'string' && /^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(rawOffset)
-        ? rawOffset
+    const offset = parseOffset(metadata.OffsetTimeOriginal) ?? dateOffset(raw);
+    const embeddedFraction =
+      typeof raw === 'string'
+        ? /\.(\d{1,9})(?=(?:Z|[+-]\d{2}:\d{2})?$)/.exec(raw.trim())?.[1]
         : undefined;
-    return { value, source: 'EXIF 拍摄时间', confidence: 'capture', precision: 'second', offset };
+    const separateFraction =
+      typeof metadata.SubSecTimeOriginal === 'string' &&
+      /^\d{1,9}$/.test(metadata.SubSecTimeOriginal)
+        ? metadata.SubSecTimeOriginal
+        : undefined;
+    const fraction = embeddedFraction ?? separateFraction;
+    return {
+      value: fraction ? `${value}.${fraction}` : value,
+      source: 'EXIF 拍摄时间',
+      confidence: 'capture',
+      precision: fraction ? 'subsecond' : 'second',
+      offset,
+    };
   }
   return inferFilenameDate(name);
+}
+
+/**
+ * Google Photos Takeout writes the original media timestamp to a sibling
+ * `.json` file. The value is an epoch timestamp in seconds and is explicitly
+ * UTC, so retain the UTC offset while keeping the wall-clock representation.
+ */
+export function googleTakeoutPhotoDate(metadata: unknown): MediaDate | null {
+  if (!metadata || typeof metadata !== 'object') return null;
+  const photoTaken = (metadata as { photoTakenTime?: unknown }).photoTakenTime;
+  if (!photoTaken || typeof photoTaken !== 'object') return null;
+  const timestamp = (photoTaken as { timestamp?: unknown }).timestamp;
+  if (typeof timestamp !== 'string' && typeof timestamp !== 'number') return null;
+  if (typeof timestamp === 'string' && !/^-?\d+$/.test(timestamp)) return null;
+  const seconds = typeof timestamp === 'number' ? timestamp : Number(timestamp);
+  if (!Number.isSafeInteger(seconds)) return null;
+  const instant = new Date(seconds * 1000);
+  if (!Number.isFinite(instant.getTime())) return null;
+  const parts = [
+    instant.getUTCFullYear().toString().padStart(4, '0'),
+    (instant.getUTCMonth() + 1).toString().padStart(2, '0'),
+    instant.getUTCDate().toString().padStart(2, '0'),
+    instant.getUTCHours().toString().padStart(2, '0'),
+    instant.getUTCMinutes().toString().padStart(2, '0'),
+    instant.getUTCSeconds().toString().padStart(2, '0'),
+  ];
+  const value = `${parts[0]}-${parts[1]}-${parts[2]}T${parts[3]}:${parts[4]}:${parts[5]}`;
+  if (!parseWallDate(value)) return null;
+  return {
+    value,
+    source: 'Google Photos JSON 拍摄时间 · 待确认',
+    confidence: 'inferred',
+    precision: 'second',
+    offset: '+00:00',
+  };
 }
 
 export function archiveMonth(date: MediaDate, allowInferred: boolean): string {
@@ -68,6 +137,12 @@ export function archiveMonth(date: MediaDate, allowInferred: boolean): string {
 }
 
 const ranks = { confirmed: 0, capture: 1, inferred: 2, unknown: 3 };
+function compareFractionalSeconds(left: string, right: string) {
+  const leftFraction = /\.(\d{1,9})$/.exec(left)?.[1] ?? '';
+  const rightFraction = /\.(\d{1,9})$/.exec(right)?.[1] ?? '';
+  return leftFraction.padEnd(9, '0').localeCompare(rightFraction.padEnd(9, '0'));
+}
+
 export function chooseKeeper(files: MediaFile[]): { file: MediaFile; reason: string } {
   if (!files.length) throw new Error('保留项候选为空');
   const bestRank = files.reduce((best, file) => Math.min(best, ranks[file.date.confidence]), 3);
@@ -90,8 +165,10 @@ export function chooseKeeper(files: MediaFile[]): { file: MediaFile; reason: str
     if (comparable) {
       const difference = allZoned
         ? Date.parse(a.date.value! + a.date.offset) - Date.parse(b.date.value! + b.date.offset)
-        : a.date.value!.localeCompare(b.date.value!);
+        : a.date.value!.slice(0, 19).localeCompare(b.date.value!.slice(0, 19));
       if (difference) return difference;
+      const fractionalDifference = compareFractionalSeconds(a.date.value!, b.date.value!);
+      if (fractionalDifference) return fractionalDifference;
     }
     // Stable fallback is the oldest filesystem modification time, not an invented capture date.
     const at = Number.isFinite(a.mtimeMs) ? a.mtimeMs : Infinity;

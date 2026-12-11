@@ -309,24 +309,53 @@ test('legacy plans missing omitted-source snapshots require a fresh preview', as
   assert.deepEqual(await readdir(f.target), []);
 });
 test('files growing during an exact comparison cannot be reported as identical', async () => {
-  const f = await setup('growth'); const a = path.join(f.source, 'a.bin'), b = path.join(f.source, 'b.bin');
-  await writeFile(a, Buffer.alloc(2 * 1024 * 1024, 7)); await copyFile(a, b);
+  const f = await setup('growth');
+  const a = path.join(f.source, 'a.bin'),
+    b = path.join(f.source, 'b.bin');
+  await writeFile(a, Buffer.alloc(2 * 1024 * 1024, 7));
+  await copyFile(a, b);
   let checks = 0;
-  const signal = { get aborted() { if (++checks === 3) appendFileSync(b, 'new-data'); return false; } } as AbortSignal;
+  const signal = {
+    get aborted() {
+      if (++checks === 3) appendFileSync(b, 'new-data');
+      return false;
+    },
+  } as AbortSignal;
   await assert.rejects(equalFiles(a, b, signal), /发生变化/);
 });
 test('files changing during hashing cannot receive a trusted fingerprint', async () => {
-  const f = await setup('hash-growth'); const file = path.join(f.source, 'a.bin'); await writeFile(file, Buffer.alloc(2 * 1024 * 1024, 7));
+  const f = await setup('hash-growth');
+  const file = path.join(f.source, 'a.bin');
+  await writeFile(file, Buffer.alloc(2 * 1024 * 1024, 7));
   let checks = 0;
-  const signal = { get aborted() { if (++checks === 3) appendFileSync(file, 'new-data'); return false; } } as AbortSignal;
+  const signal = {
+    get aborted() {
+      if (++checks === 3) appendFileSync(file, 'new-data');
+      return false;
+    },
+  } as AbortSignal;
   await assert.rejects(hashFile(file, signal), /发生变化/);
 });
 test('conflicting companion bundles remain stable across fresh scans', async () => {
-  const f = await setup('stable-bundles'); const nested = path.join(f.source, 'other'); await mkdir(nested);
+  const f = await setup('stable-bundles');
+  const nested = path.join(f.source, 'other');
+  await mkdir(nested);
   await copyFile(f.file, path.join(nested, 'photo.jpg'));
-  await writeFile(path.join(f.source, 'photo.xmp'), 'one'); await writeFile(path.join(nested, 'photo.xmp'), 'two');
-  const first = await createPlan(await scanLibrary([f.source], noop), { target: f.target, allowInferred: false }); await executePlan(first, f.data, noop);
-  const next = await createPlan(await scanLibrary([f.source], noop), { target: f.target, allowInferred: false });
-  assert.deepEqual(next.items.map(item => item.destination).sort(), first.items.map(item => item.destination).sort());
-  assert.equal(next.reuseCount, 4); assert.equal(next.bytesToCopy, 0);
+  await writeFile(path.join(f.source, 'photo.xmp'), 'one');
+  await writeFile(path.join(nested, 'photo.xmp'), 'two');
+  const first = await createPlan(await scanLibrary([f.source], noop), {
+    target: f.target,
+    allowInferred: false,
+  });
+  await executePlan(first, f.data, noop);
+  const next = await createPlan(await scanLibrary([f.source], noop), {
+    target: f.target,
+    allowInferred: false,
+  });
+  assert.deepEqual(
+    next.items.map((item) => item.destination).sort(),
+    first.items.map((item) => item.destination).sort(),
+  );
+  assert.equal(next.reuseCount, 4);
+  assert.equal(next.bytesToCopy, 0);
 });

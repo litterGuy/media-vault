@@ -5,7 +5,7 @@ export interface MediaDate {
   source: string;
   confidence: DateConfidence;
   offset?: string;
-  precision?: 'day' | 'second';
+  precision?: 'day' | 'second' | 'subsecond';
 }
 export interface MediaFile {
   id: string;

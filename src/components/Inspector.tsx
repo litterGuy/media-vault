@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { Library, MediaFile } from '../../shared/types';
-import { bytes, confidenceLabel, dateLabel } from '../lib/format';
+import { bytes, confidenceLabel, dateTimeLabel } from '../lib/format';
 import { MediaThumbnail } from './Gallery';
 
 interface Props {
@@ -64,7 +64,7 @@ export function Inspector({ file, library, busy, onClose, onOpen, onReveal, onDa
               <span>拍摄日期</span>
               <span className="pill">{confidenceLabel[file.date.confidence]}</span>
             </div>
-            <strong>{dateLabel(file.date)}</strong>
+            <strong>{dateTimeLabel(file.date)}</strong>
             <small>
               {file.date.source}
               {file.date.offset ? ` · ${file.date.offset}` : file.date.value ? ' · 时区未知' : ''}

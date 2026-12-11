@@ -77,9 +77,16 @@ export function Sidebar({
           <small>让回忆，井然有序</small>
         </div>
       </div>
-      <button className="import-button" onClick={onImport} disabled={busy}>
+      <button
+        className="import-button"
+        aria-label="打开文件夹"
+        title="打开文件夹"
+        onClick={onImport}
+        disabled={busy}
+      >
         <FolderOpen size={17} />
-        打开文件夹<span>＋</span>
+        <span className="import-label">打开文件夹</span>
+        <span className="import-shortcut">＋</span>
       </button>
       <div className="side-section-label">我的媒体库</div>
       <nav aria-label="媒体库导航">
@@ -87,6 +94,8 @@ export function Sidebar({
           <button
             key={item.view}
             className={`nav-item ${view === item.view && !month ? 'active' : ''}`}
+            aria-label={item.label}
+            title={item.label}
             onClick={() => navigate(item.view)}
           >
             <item.icon size={18} />
@@ -102,6 +111,8 @@ export function Sidebar({
       <nav aria-label="整理导航">
         <button
           className={`nav-item ${view === 'duplicates' ? 'active' : ''}`}
+          aria-label="重复素材"
+          title="重复素材"
           onClick={() => navigate('duplicates')}
         >
           <Copy size={18} />
@@ -112,6 +123,8 @@ export function Sidebar({
         </button>
         <button
           className={`nav-item ${view === 'dates' ? 'active' : ''}`}
+          aria-label="日期待确认"
+          title="日期待确认"
           onClick={() => navigate('dates')}
         >
           <CalendarDays size={18} />
@@ -123,6 +136,8 @@ export function Sidebar({
         </button>
         <button
           className={`nav-item ${view === 'tasks' ? 'active' : ''}`}
+          aria-label="整理记录"
+          title="整理记录"
           onClick={() => navigate('tasks')}
         >
           <ArrowDownToLine size={18} />
@@ -135,6 +150,8 @@ export function Sidebar({
           <button
             key={key}
             className={`nav-item month-nav ${month === key ? 'active' : ''}`}
+            aria-label={monthLabel(key)}
+            title={monthLabel(key)}
             onClick={() => {
               onView('all');
               onMonth(key);
@@ -159,6 +176,7 @@ export function Sidebar({
             <FolderOpen size={15} />
             <select
               aria-label="切换媒体库"
+              title="切换媒体库"
               value={activeId}
               onChange={(event) => {
                 onLibrary(event.target.value);
@@ -176,6 +194,8 @@ export function Sidebar({
         )}
         <button
           className={`nav-item ${view === 'settings' ? 'active' : ''}`}
+          aria-label="偏好设置"
+          title="偏好设置"
           onClick={() => navigate('settings')}
         >
           <Settings2 size={18} />

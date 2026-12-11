@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import exifr from 'exifr';
 import type { Library, MediaFile, MediaKind, Progress } from '../../shared/types';
-import { captureDate, inferFilenameDate, parseWallDate } from './dates';
+import { captureDate, googleTakeoutPhotoDate, inferFilenameDate, parseWallDate } from './dates';
 import { canonicalRoots, checkCancelled, errorMessage, hashFile } from './files';
 import { findDuplicates } from './duplicates';
 
@@ -39,6 +39,8 @@ const ignoreDirs = new Set([
   'System Volume Information',
   '.media-vault-quarantine',
 ]);
+const comparisonName = (name: string) =>
+  process.platform === 'win32' ? name.normalize('NFC').toLowerCase() : name.normalize('NFC');
 
 export async function detectKind(file: string): Promise<MediaKind | null> {
   const ext = path.extname(file).slice(1).toLowerCase();
@@ -72,11 +74,14 @@ export async function detectKind(file: string): Promise<MediaKind | null> {
 
 function associationStem(file: MediaFile) {
   let stem = path.basename(file.name, path.extname(file.name));
-  if (file.kind === 'sidecar')
-    stem = stem
-      .replace(/\.supplemental-metadata$/i, '')
-      .replace(/\.(?:jpe?g|heic|png|mov|mp4)$/i, '');
-  return path.join(path.dirname(file.path), stem).normalize('NFC');
+  if (file.kind === 'sidecar') {
+    stem = stem.replace(/\.supplemental-metadata$/i, '');
+    const mediaExtension = path.extname(stem);
+    const extension = mediaExtension.slice(1).toLowerCase();
+    if (images.has(extension) || videos.has(extension))
+      stem = stem.slice(0, -mediaExtension.length);
+  }
+  return comparisonName(path.join(path.dirname(file.path), stem));
 }
 
 export function associate(files: MediaFile[]) {
@@ -141,6 +146,74 @@ export async function scanLibrary(
     }
   }
   for (const root of roots) await walk(root, root);
+  const sidecarPaths = new Map(
+    discovered
+      .filter((entry) => entry.kind === 'sidecar')
+      .map((entry) => [comparisonName(path.normalize(entry.file)), entry.file]),
+  );
+  const mediaByStem = new Map<string, number>();
+  for (const entry of discovered) {
+    if (entry.kind === 'sidecar') continue;
+    const stem = comparisonName(
+      entry.file.slice(0, entry.file.length - path.extname(entry.file).length),
+    );
+    mediaByStem.set(stem, (mediaByStem.get(stem) ?? 0) + 1);
+  }
+  async function takeoutDateFor(file: string): Promise<ReturnType<typeof googleTakeoutPhotoDate>> {
+    const extension = path.extname(file);
+    const stem = extension ? file.slice(0, -extension.length) : file;
+    const candidates = [`${file}.json`, `${file}.supplemental-metadata.json`, `${stem}.json`].map(
+      (candidate) => path.normalize(candidate),
+    );
+    for (const candidate of candidates) {
+      const sidecar = sidecarPaths.get(comparisonName(candidate));
+      if (!sidecar) continue;
+      let handle: Awaited<ReturnType<typeof open>> | undefined;
+      try {
+        handle = await open(sidecar, 'r');
+        const details = await handle.stat();
+        const maxBytes = 1024 * 1024;
+        if (!details.isFile() || details.size > maxBytes) continue;
+        const bytes = Buffer.alloc(Math.min(details.size + 1, maxBytes + 1));
+        let length = 0;
+        while (length < bytes.length) {
+          const result = await handle.read(bytes, length, bytes.length - length, length);
+          if (!result.bytesRead) break;
+          length += result.bytesRead;
+        }
+        const after = await handle.stat();
+        if (
+          length > maxBytes ||
+          length !== details.size ||
+          after.size !== details.size ||
+          after.mtimeMs !== details.mtimeMs
+        )
+          continue;
+        const metadata = JSON.parse(bytes.subarray(0, length).toString('utf8')) as unknown;
+        if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) continue;
+        const title = (metadata as { title?: unknown }).title;
+        if (title !== undefined) {
+          if (
+            typeof title !== 'string' ||
+            comparisonName(title) !== comparisonName(path.basename(file))
+          )
+            continue;
+        } else if (
+          comparisonName(candidate) === comparisonName(`${stem}.json`) &&
+          (mediaByStem.get(comparisonName(stem)) ?? 0) > 1
+        ) {
+          continue;
+        }
+        const date = googleTakeoutPhotoDate(metadata);
+        if (date) return date;
+      } catch {
+        // A malformed sidecar must not make an otherwise usable media file disappear.
+      } finally {
+        await handle?.close();
+      }
+    }
+    return null;
+  }
   const files: MediaFile[] = [];
   let probeAvailable = true;
   for (let index = 0; index < discovered.length; index++) {
@@ -217,6 +290,13 @@ export async function scanLibrary(
           if ((error as NodeJS.ErrnoException).code === 'ENOENT') probeAvailable = false;
           item.warning = '视频探测不可用，仍可按原文件归档';
         }
+      }
+      if (
+        kind !== 'sidecar' &&
+        (item.date.confidence === 'unknown' || item.date.confidence === 'inferred')
+      ) {
+        const takeoutDate = await takeoutDateFor(file);
+        if (takeoutDate) item.date = takeoutDate;
       }
       item.hash = await hashFile(file, signal);
       const after = await stat(file);

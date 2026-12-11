@@ -70,6 +70,14 @@ export function Gallery({
     }
     return [...result];
   }, [files, limit]);
+  const monthCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const file of files) {
+      const key = monthKey(file.date);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [files]);
   if (!files.length)
     return (
       <div className="empty-state">
@@ -104,7 +112,7 @@ export function Gallery({
         <section className="month-group" key={key}>
           <div className="month-heading">
             <h2>{monthLabel(key)}</h2>
-            <span>{files.filter((file) => monthKey(file.date) === key).length} 项素材</span>
+            <span>{monthCounts.get(key) ?? 0} 项素材</span>
             <div />
             <ChevronDown size={14} />
           </div>
@@ -114,12 +122,18 @@ export function Gallery({
                 tabIndex={0}
                 role="button"
                 aria-label={`查看 ${file.name}`}
+                aria-pressed={selected.has(file.id)}
                 key={file.id}
                 className={`media-card ${activeId === file.id ? 'focused' : ''} ${selected.has(file.id) ? 'selected' : ''}`}
                 onClick={() => onInspect(file)}
                 onDoubleClick={() => onOpen(file)}
                 onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
                   if (event.key === 'Enter') onOpen(file);
+                  if (event.key === ' ') {
+                    event.preventDefault();
+                    onSelect(file.id);
+                  }
                 }}
               >
                 <div className="media-image">
