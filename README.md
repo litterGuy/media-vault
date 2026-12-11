@@ -6,9 +6,9 @@
 
 ## 下载客户端
 
-在 [GitHub Releases](https://github.com/litterGuy/media-vault/releases) 下载 Windows x64 安装程序或 macOS DMG / ZIP（Apple Silicon / Intel），安装说明见 [0.1.3 发布说明](docs/releases/v0.1.3.md)。macOS 打开 DMG 或解压 ZIP 后，将“拾光媒体库.app”拖入“应用程序”。
+在 [GitHub Releases](https://github.com/litterGuy/media-vault/releases) 下载 Windows x64 安装程序或 macOS ZIP（Apple Silicon / Intel），安装说明见 [0.1.3 发布说明](docs/releases/v0.1.3.md)。macOS 解压 ZIP 后，将“拾光媒体库.app”拖入“应用程序”。
 
-推送与 `package.json` 版本一致的 Git 标签（如 `v0.1.3`）会触发 GitHub Actions 自动发布流程，在 Windows 和两种架构的 macOS runner 上运行核心测试、桌面归档和打包客户端验证，全部成功后发布安装包及 SHA-256 校验值。macOS ZIP 在解压后验证代码签名并运行桌面流程。0.1.2 发布时 Actions 处于禁用状态，使用本机 Windows 与 Linux 子系统构建。各版本验证情况见对应发布说明。
+GitHub Actions 可用时，推送与 `package.json` 版本一致的 Git 标签（如 `v0.1.3`）会触发自动发布流程，在 Windows 和两种架构的 macOS runner 上运行核心测试、桌面归档和打包客户端验证，全部成功后发布安装包及 SHA-256 校验值。macOS ZIP 在解压后验证代码签名并运行桌面流程。0.1.3 发布时 GitHub 返回账号级 Actions 禁用错误，本次使用本机 Windows 与 Linux 子系统构建，并上传三个客户端和校验值。macOS 包完成静态完整性校验，尚未在 macOS 实机运行验证。各版本验证情况见对应发布说明。
 
 ## 启动
 

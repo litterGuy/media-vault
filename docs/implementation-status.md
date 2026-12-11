@@ -8,7 +8,7 @@
 
 0.1.3 按 Google Photos Takeout 的 `photoTakenTime.timestamp` 读取原拍摄日期候选，作为 UTC 推测日期保留待确认；不将 `creationTime` 上传/条目时间用作拍摄时间。JSON 侧车要求精确文件名匹配、普通文件且不超过 1 MiB。EXIF 日期保留 `SubSecTimeOriginal` 子秒精度，并校验时区边界；素材详情展示读取到的完整时间。界面修复无日期素材排序、键盘选择、批量日期后选择状态和窄窗口溢出；修复原子状态文件写入失败时的临时文件残留，并验证缩略图并发门控上限。
 
-0.1.3 发布流程使用 GitHub Actions 构建 Windows x64、macOS arm64 和 macOS x64。各平台须通过核心与桌面测试，Windows 打包程序及 macOS ZIP 解压后的客户端须再次验证完整桌面流程，全部成功后发布。macOS 显式使用 ad-hoc 签名，并执行严格代码签名校验。
+0.1.3 发布时 GitHub 返回账号级 Actions 禁用错误，本次客户端使用本机 Windows 与 Linux 子系统构建。Windows 完成核心、UI 与桌面归档验证，macOS 完成双架构静态完整性校验和包内代码一致性核对，尚未在 macOS 实机启动验证。仓库中的自动发布流程支持 Windows x64、macOS arm64 和 macOS x64，补充 macOS 显式 ad-hoc 签名、严格签名校验与 ZIP 解压后桌面验证，供 Actions 恢复后使用。
 
 ## 已做的架构调整
 
